@@ -12,7 +12,7 @@ export const resumeService = {
     return data;
   },
   async list(ownerId: number) {
-    const { data } = await apiClient.get<Resume[]>("/resumes", {
+    const { data } = await apiClient.get<Resume[]>("/resumes/", {
       params: { owner_id: ownerId }
     });
     return data;
