@@ -2,8 +2,10 @@ import axios from "axios";
 
 import { authSelectors, useAuthStore } from "../store/auth";
 
-const rawBaseUrl = import.meta.env.VITE_API_BASE_URL ?? "http://localhost:8000";
-const normalizedBaseUrl = (() => {
+const FALLBACK_BASE_URL = "http://localhost:8000";
+
+const getNormalizedBaseUrl = () => {
+  const rawBaseUrl = import.meta.env.VITE_API_BASE_URL ?? FALLBACK_BASE_URL;
   try {
     const origin = typeof window !== "undefined" ? window.location.origin : undefined;
     const url = new URL(rawBaseUrl, origin);
@@ -13,12 +15,11 @@ const normalizedBaseUrl = (() => {
     return url.toString().replace(/\/$/, "");
   } catch (error) {
     console.warn("Invalid API base URL; falling back to default", error);
-    return "http://localhost:8000";
+    return FALLBACK_BASE_URL;
   }
-})();
+};
 
 export const apiClient = axios.create({
-  baseURL: `${normalizedBaseUrl}/api/v1`,
   withCredentials: false
 });
 
@@ -40,6 +41,8 @@ const processQueue = (error: unknown, token: string | null) => {
 };
 
 apiClient.interceptors.request.use((config) => {
+  const normalizedBaseUrl = `${getNormalizedBaseUrl()}/api/v1`;
+  config.baseURL = normalizedBaseUrl;
   const token = authSelectors.accessToken();
   if (token && config.headers) {
     config.headers.Authorization = `Bearer ${token}`;
