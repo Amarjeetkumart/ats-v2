@@ -8,7 +8,10 @@ const normalizeUrl = (raw: string): string => {
   try {
     const origin = typeof window !== "undefined" ? window.location.origin : undefined;
     const url = new URL(raw, origin);
-    if (typeof window !== "undefined" && window.location.protocol === "https:" && url.protocol === "http:") {
+    const isLocalhost = /^(localhost|127\.0\.0\.1|0\.0\.0\.0)$/i.test(url.hostname);
+    const browserOnHttps = typeof window !== "undefined" && window.location.protocol === "https:";
+    const shouldForceHttps = url.protocol === "http:" && !isLocalhost && (browserOnHttps || import.meta.env.PROD);
+    if (shouldForceHttps) {
       url.protocol = "https:";
     }
     return url.toString().replace(/\/$/, "");
