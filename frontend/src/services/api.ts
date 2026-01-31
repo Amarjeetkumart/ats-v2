@@ -4,23 +4,28 @@ import { authSelectors, useAuthStore } from "../store/auth";
 
 const FALLBACK_BASE_URL = "http://localhost:8000";
 
-const getNormalizedBaseUrl = () => {
-  const rawBaseUrl = import.meta.env.VITE_API_BASE_URL ?? FALLBACK_BASE_URL;
+const normalizeUrl = (raw: string): string => {
   try {
     const origin = typeof window !== "undefined" ? window.location.origin : undefined;
-    const url = new URL(rawBaseUrl, origin);
+    const url = new URL(raw, origin);
     if (typeof window !== "undefined" && window.location.protocol === "https:" && url.protocol === "http:") {
       url.protocol = "https:";
     }
     return url.toString().replace(/\/$/, "");
   } catch (error) {
     console.warn("Invalid API base URL; falling back to default", error);
-    return FALLBACK_BASE_URL;
+    if (raw !== FALLBACK_BASE_URL) {
+      return normalizeUrl(FALLBACK_BASE_URL);
+    }
+    return FALLBACK_BASE_URL.replace(/\/$/, "");
   }
 };
 
+const getApiBaseUrl = () => `${normalizeUrl(import.meta.env.VITE_API_BASE_URL ?? FALLBACK_BASE_URL)}/api/v1`;
+
 export const apiClient = axios.create({
-  withCredentials: false
+  withCredentials: false,
+  baseURL: getApiBaseUrl()
 });
 
 let isRefreshing = false;
@@ -41,8 +46,7 @@ const processQueue = (error: unknown, token: string | null) => {
 };
 
 apiClient.interceptors.request.use((config) => {
-  const normalizedBaseUrl = `${getNormalizedBaseUrl()}/api/v1`;
-  config.baseURL = normalizedBaseUrl;
+  config.baseURL = getApiBaseUrl();
   const token = authSelectors.accessToken();
   if (token && config.headers) {
     config.headers.Authorization = `Bearer ${token}`;
